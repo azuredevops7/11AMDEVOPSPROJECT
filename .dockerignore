@@ -1,0 +1,15 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+node_modules
+npm-debug.log*
+shopeasy.db
+*.db
+*.sqlite
+*.sqlite3
+.vscode
+.azure
+README.md
+test-api.js

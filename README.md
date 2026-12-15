@@ -30,6 +30,9 @@ ShopEasy is a beginner-friendly e-commerce class project that demonstrates authe
 ├── schema.sql          # Required tables, foreign keys, constraints, indexes
 ├── seed.js             # Seeds the initial catalog (14 products, only when empty)
 ├── test-api.js         # Isolated API, checkout, and admin integration tests
+├── Dockerfile          # Builds the production Node.js container image
+├── docker-compose.yml  # Runs the app with persistent SQLite storage
+├── .dockerignore       # Keeps secrets, local databases, and dependencies out of builds
 ├── shopeasy.db         # Runtime SQLite database (created locally)
 ├── package.json
 ├── package-lock.json
@@ -81,6 +84,20 @@ To run API tests (they use a temporary database and do not alter `shopeasy.db`):
 ```powershell
 npm test
 ```
+
+## Run with Docker
+1. Install Docker Desktop and make sure Docker Compose is available.
+2. Copy `.env.example` to `.env`.
+3. Edit `.env`: set a unique `JWT_SECRET` of at least 32 characters and choose the `ADMIN_EMAIL`. Keep `.env` private; it is excluded from the Docker build.
+4. Build and start the app:
+   ```powershell
+   docker compose up --build -d
+   ```
+   Compose builds the image, seeds the sample products only if the database is empty, and stores SQLite data in the persistent `shopeasy-data` volume.
+5. Open `http://localhost:3000`. To inspect startup output, run `docker compose logs -f app`.
+6. Stop the app with `docker compose down`. The named database volume is retained. To permanently remove the saved database and orders, run `docker compose down --volumes`.
+
+The container listens on port `3000`; the host port can be changed with `PORT` in `.env`. For deployment behind HTTPS, set `COOKIE_SECURE=true` and terminate TLS at a trusted reverse proxy.
 
 ## API routes
 | Method | Route | Access |
