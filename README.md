@@ -5,6 +5,7 @@ ShopEasy is a beginner-friendly e-commerce class project that demonstrates authe
 
 ## Features
 - Product search and category filtering
+- Product photos loaded from product image URLs, with emoji fallbacks if a photo is unavailable
 - HTTP-only JWT login and signup cookies
 - bcrypt password hashing
 - User-isolated persistent shopping carts
@@ -78,7 +79,7 @@ To create a database without resetting existing data:
 npm run schema
 npm run seed
 ```
-The seed command inserts the sample catalog only when the products table is empty. `npm run reset` intentionally drops existing project data before reseeding.
+The seed command inserts the sample catalog only when the products table is empty and fills missing sample-product image URLs without overwriting existing product data. `npm run reset` intentionally drops existing project data before reseeding. Sample photos are loaded from Unsplash, so an internet connection is needed to display them; the storefront shows a fallback icon if a photo cannot load.
 
 To run API tests (they use a temporary database and do not alter `shopeasy.db`):
 ```powershell
