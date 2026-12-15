@@ -12,7 +12,7 @@ ShopEasy is a beginner-friendly e-commerce class project that demonstrates authe
 - Server-calculated 8% tax and database-price checkout
 - Transactional order placement with stock and cart updates
 - Order history
-- `ADMIN_EMAIL`-based admin product create, update, and delete
+- `ADMIN_EMAIL`-based admin product management and registered-user listing
 - Responsive plain HTML/CSS/JavaScript frontend
 - Demo payment-method selection only; no real card data or payment is processed
 
@@ -114,9 +114,11 @@ The app listens on port `3000` inside the container and is published on host por
 | POST/GET | `/api/orders` | Login required |
 | POST | `/api/admin/products` | Admin |
 | PUT/DELETE | `/api/admin/products/:id` | Admin |
+| GET | `/api/admin/users` | Admin |
 
 ## Admin setup
 Sign up using the exact email configured in `ADMIN_EMAIL`. The application compares the signed-in user's email to that environment value; no role column is added to the `users` table.
+The admin account page lists user IDs, names, email addresses, and signup dates. It never returns password hashes.
 
 ## Five viva questions
 1. **Why is password information stored as `password_hash`?**  

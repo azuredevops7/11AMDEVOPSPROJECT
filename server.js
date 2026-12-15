@@ -253,6 +253,15 @@ app.get('/api/orders', authRequired, (req, res) => {
 });
 
 // Admin-only product CRUD
+app.get('/api/admin/users', authRequired, adminRequired, (req, res) => {
+  const users = db.prepare(`
+    SELECT id, name, email, created_at
+    FROM users
+    ORDER BY created_at DESC, id DESC
+  `).all();
+  res.json(users);
+});
+
 app.post('/api/admin/products', authRequired, adminRequired, (req, res) => {
   const name = clean(req.body.name);
   const description = clean(req.body.description);

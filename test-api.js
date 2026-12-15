@@ -93,6 +93,12 @@ async function waitForServer(server, base) {
     const studentHeaders = await createAccount('API Student', 'student@test.local');
     const adminHeaders = await createAccount('API Admin', 'admin@test.local');
 
+    response = await request(base, '/api/admin/users', { headers: studentHeaders });
+    assert(response.status === 403, 'Non-admin user listing was not blocked.');
+    response = await request(base, '/api/admin/users', { headers: adminHeaders });
+    assert(response.status === 200 && response.data.length === 2, 'Admin user listing failed.');
+    assert(response.data.every(user => !Object.hasOwn(user, 'password_hash')), 'User listing exposed password hashes.');
+
     response = await request(base, '/api/cart', {
       method: 'POST',
       headers: studentHeaders,

@@ -44,6 +44,7 @@
     .view-card{width:min(760px,100%);margin:auto;border:1px solid var(--line);border-radius:14px;background:white;padding:24px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form-group{display:grid;gap:6px}.form-group.full{grid-column:1/-1}
     label{font-weight:700;font-size:.9rem}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;outline:0}textarea{resize:vertical}
     .error,.message{min-height:18px;color:var(--danger);font-size:.85rem}.auth-tabs{display:flex;gap:8px;margin-bottom:16px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}th,td{padding:10px;border:1px solid var(--line);text-align:left}
+    .users-count{min-height:18px;margin:8px 0;color:var(--muted);font-size:.9rem}
     .notice{padding:12px;border-radius:8px;background:#eef0ff;margin:12px 0}.order{border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0;background:white}
     @media(max-width:900px){.grid{grid-template-columns:repeat(3,1fr)}}@media(max-width:680px){.header-inner{grid-template-columns:1fr auto;padding:10px 0}.search{grid-column:1/-1;grid-row:2}.grid{grid-template-columns:repeat(2,1fr)}.hero{padding:24px 20px}.toolbar{align-items:flex-start;flex-direction:column}.detail-layout,.form-grid{grid-template-columns:1fr}.detail-image{width:min(220px,100%);height:180px}.form-group.full{grid-column:auto}}
     @media(max-width:420px){.container{width:min(1180px,calc(100% - 20px))}.grid{grid-template-columns:1fr}}
@@ -283,9 +284,25 @@ $('backStore').onclick=()=>{$('accountView').classList.add('hidden');$('storeVie
 $('brandLink').onclick=e=>{e.preventDefault();$('accountView').classList.add('hidden');$('storeView').classList.remove('hidden')};
 
 function renderAdmin(){
- $('adminSection').innerHTML=`<h3>Admin Product Management</h3><div class="notice">You can add a product or update/delete it below. Historical-order products cannot be deleted.</div><form id="adminForm"><div class="form-grid"><div class="form-group"><label>Name</label><input name="name" required></div><div class="form-group"><label>Category</label><select name="category"><option>Electronics</option><option>Clothing</option><option>Books</option><option>Accessories</option></select></div><div class="form-group"><label>Price</label><input name="price" type="number" min="0" step=".01" required></div><div class="form-group"><label>Stock</label><input name="stock" type="number" min="0" required></div><div class="form-group"><label>Rating</label><input name="rating" type="number" min="0" max="5" step=".1" value="4"></div><div class="form-group full"><label>Description</label><textarea name="description" required></textarea></div><div class="form-group full"><label>Product image URL (optional)</label><input name="image_url" type="url" placeholder="https://example.com/product.jpg"></div></div><button class="btn" type="submit">Add Product</button></form><p id="adminMessage"></p><div class="table-wrap"><table id="adminTable"><thead><tr><th>ID</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead><tbody></tbody></table></div>`;
+ $('adminSection').innerHTML=`<h3>Admin Product Management</h3><div class="notice">You can add a product or update/delete it below. Historical-order products cannot be deleted.</div><form id="adminForm"><div class="form-grid"><div class="form-group"><label>Name</label><input name="name" required></div><div class="form-group"><label>Category</label><select name="category"><option>Electronics</option><option>Clothing</option><option>Books</option><option>Accessories</option></select></div><div class="form-group"><label>Price</label><input name="price" type="number" min="0" step=".01" required></div><div class="form-group"><label>Stock</label><input name="stock" type="number" min="0" required></div><div class="form-group"><label>Rating</label><input name="rating" type="number" min="0" max="5" step=".1" value="4"></div><div class="form-group full"><label>Description</label><textarea name="description" required></textarea></div><div class="form-group full"><label>Product image URL (optional)</label><input name="image_url" type="url" placeholder="https://example.com/product.jpg"></div></div><button class="btn" type="submit">Add Product</button></form><p id="adminMessage"></p><div class="table-wrap"><table id="adminTable"><thead><tr><th>ID</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead><tbody></tbody></table></div><h3>Registered Users</h3><p>Account list for this store.</p><button class="btn btn-secondary" id="refreshUsersButton" type="button">Refresh users</button><p id="usersMessage" class="users-count" aria-live="polite"></p><div class="table-wrap"><table id="usersTable"><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Created</th></tr></thead><tbody></tbody></table></div>`;
  $('adminForm').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const body={name:fd.get('name'),category:fd.get('category'),price:Number(fd.get('price')),stock:Number(fd.get('stock')),rating:Number(fd.get('rating')),description:fd.get('description'),image_url:fd.get('image_url')};try{await api('/api/admin/products',{method:'POST',body:JSON.stringify(body)});$('adminMessage').textContent='Product added.';e.target.reset();await loadProducts();renderAdminTable()}catch(err){$('adminMessage').textContent=err.message}};
+ $('refreshUsersButton').onclick=renderAdminUsers;
  renderAdminTable();
+ renderAdminUsers();
+}
+async function renderAdminUsers(){
+  try{
+    const users=await api('/api/admin/users');
+    $('usersTable').querySelector('tbody').innerHTML=users.map(user=>`
+      <tr><td>${user.id}</td><td>${esc(user.name)}</td><td>${esc(user.email)}</td><td>${esc(user.created_at)}</td></tr>
+    `).join('')||'<tr><td colspan="4">No accounts have been created.</td></tr>';
+    $('usersMessage').textContent=`${users.length} account${users.length===1?'':'s'}`;
+    $('usersMessage').classList.remove('error');
+  }catch(error){
+    $('usersMessage').textContent=error.message;
+    $('usersMessage').classList.add('error');
+    $('usersTable').querySelector('tbody').innerHTML='';
+  }
 }
 async function renderAdminTable(){
  try{
