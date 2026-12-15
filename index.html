@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShopEasy | Full-Stack Store</title>
+  <style>
+    :root { --primary:#4f46e5; --dark:#3730a3; --text:#172033; --muted:#687086; --line:#dde2ed; --bg:#f4f6fb; --danger:#dc2626; }
+    * { box-sizing:border-box } body { margin:0; font-family:Arial,Helvetica,sans-serif; color:var(--text); background:var(--bg) }
+    button,input,select,textarea { font:inherit } button { cursor:pointer }
+    .container { width:min(1180px,calc(100% - 32px)); margin:auto } .hidden { display:none!important }
+    header { position:sticky; top:0; z-index:20; background:#fff; border-bottom:1px solid var(--line); box-shadow:0 2px 12px rgba(23,32,51,.05)}
+    .header-inner { min-height:72px; display:grid; grid-template-columns:auto minmax(180px,1fr) auto; align-items:center; gap:18px }
+    .brand { color:var(--primary); text-decoration:none; font-size:1.35rem; font-weight:800 } .actions { display:flex; gap:8px }
+    .search { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px }
+    .icon-button { border:1px solid var(--line); background:white; border-radius:8px; padding:9px 12px }
+    .cart-count { display:inline-grid; place-items:center; min-width:20px;height:20px;margin-left:4px;border-radius:50%;color:white;background:var(--primary);font-size:.78rem}
+    main { min-height:70vh;padding:24px 0 40px } .hero { padding:34px;margin-bottom:20px;border-radius:16px;color:white;background:linear-gradient(125deg,#3730a3,#6366f1)}
+    .hero h1{margin:0 0 8px}.hero p{margin:0;opacity:.9}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.filters{display:flex;flex-wrap:wrap;gap:8px}
+    .filter{border:1px solid var(--line);border-radius:999px;background:white;color:var(--text);padding:8px 13px}.filter.active{border-color:var(--primary);background:var(--primary);color:white}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.card{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:white;transition:.15s}
+    .card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(23,32,51,.08)}.placeholder{height:160px;display:grid;place-items:center;background:#eef0f8;border:0;width:100%;font-size:4rem}
+    .card-body{padding:14px}.card-category{color:var(--muted);font-size:.78rem}.card h3{margin:6px 0 8px;font-size:1rem}.price-row{display:flex;justify-content:space-between}
+    .price{color:var(--dark);font-weight:800}.rating{color:#b45309;font-size:.88rem}.card-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+    .btn{border:0;border-radius:8px;padding:10px 14px;color:white;background:var(--primary)}.btn:hover{background:var(--dark)}.btn-secondary{color:var(--text);background:#e9ecf4}.btn-danger{background:var(--danger)}
+    .empty{grid-column:1/-1;padding:40px;text-align:center;color:var(--muted)}
+    .overlay{position:fixed;inset:0;z-index:40;background:rgba(23,32,51,.5);display:grid;place-items:center;padding:16px}.modal{width:min(600px,100%);max-height:90vh;overflow:auto;border-radius:14px;background:white;padding:20px}
+    .modal-header{display:flex;justify-content:space-between;align-items:start}.close-button{border:0;background:transparent;font-size:1.5rem}.detail-layout{display:grid;grid-template-columns:150px 1fr;gap:18px}.detail-layout .placeholder{height:150px;border-radius:10px}
+    .cart-backdrop{z-index:30;position:fixed;inset:0;background:rgba(23,32,51,.35)}.cart-sidebar{position:fixed;z-index:35;right:0;top:0;width:min(410px,92%);height:100vh;display:flex;flex-direction:column;background:white}
+    .cart-header,.cart-footer{padding:16px 20px;border-bottom:1px solid var(--line)}.cart-footer{margin-top:auto;border-bottom:0;border-top:1px solid var(--line)}.cart-items{overflow:auto;padding:12px 20px;flex:1}
+    .cart-item{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}.cart-thumb{height:52px;display:grid;place-items:center;border-radius:8px;background:#eef0f8;font-size:1.7rem}
+    .quantity-control{display:inline-flex;align-items:center;gap:8px}.quantity-control button{width:30px;height:30px;border:1px solid var(--line);border-radius:7px;background:white}.remove{border:0;color:var(--danger);background:transparent}
+    .totals p{display:flex;justify-content:space-between;margin:7px 0}.grand{font-size:1.15rem;font-weight:800}
+    .view-card{width:min(760px,100%);margin:auto;border:1px solid var(--line);border-radius:14px;background:white;padding:24px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form-group{display:grid;gap:6px}.form-group.full{grid-column:1/-1}
+    label{font-weight:700;font-size:.9rem}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;outline:0}textarea{resize:vertical}
+    .error,.message{min-height:18px;color:var(--danger);font-size:.85rem}.auth-tabs{display:flex;gap:8px;margin-bottom:16px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}th,td{padding:10px;border:1px solid var(--line);text-align:left}
+    .notice{padding:12px;border-radius:8px;background:#eef0ff;margin:12px 0}.order{border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0;background:white}
+    @media(max-width:900px){.grid{grid-template-columns:repeat(3,1fr)}}@media(max-width:680px){.header-inner{grid-template-columns:1fr auto;padding:10px 0}.search{grid-column:1/-1;grid-row:2}.grid{grid-template-columns:repeat(2,1fr)}.hero{padding:24px 20px}.toolbar{align-items:flex-start;flex-direction:column}.detail-layout,.form-grid{grid-template-columns:1fr}.form-group.full{grid-column:auto}}
+    @media(max-width:420px){.container{width:min(1180px,calc(100% - 20px))}.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<header><div class="container header-inner">
+  <a class="brand" href="#" id="brandLink">ShopEasy</a>
+  <input class="search" id="searchInput" type="search" placeholder="Search products..." aria-label="Search products">
+  <div class="actions">
+    <button class="icon-button" id="accountButton" type="button">Login</button>
+    <button class="icon-button" id="cartButton" type="button">Cart <span class="cart-count" id="cartCount">0</span></button>
+  </div>
+</div></header>
+<main><div class="container">
+  <section id="storeView">
+    <div class="hero"><h1>Simple shopping, made friendly</h1><p>Browse the catalog, sign in, place a real SQLite-backed order.</p></div>
+    <div class="toolbar"><div class="filters" id="categoryFilters"></div><strong id="productCount"></strong></div>
+    <div class="grid" id="productGrid"></div>
+  </section>
+  <section id="checkoutView" class="hidden view-card">
+    <h2>Checkout</h2>
+    <p>Enter your delivery details and choose a demo payment method.</p>
+    <form id="checkoutForm" novalidate>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="checkoutName">Full name</label>
+          <input id="checkoutName" autocomplete="name">
+          <span class="error" id="checkoutNameError"></span>
+        </div>
+        <div class="form-group">
+          <label for="checkoutEmail">Email</label>
+          <input id="checkoutEmail" type="email" autocomplete="email">
+          <span class="error" id="checkoutEmailError"></span>
+        </div>
+        <div class="form-group full">
+          <label for="checkoutAddress">Address</label>
+          <textarea id="checkoutAddress" rows="3" autocomplete="street-address"></textarea>
+          <span class="error" id="checkoutAddressError"></span>
+        </div>
+        <div class="form-group full">
+          <label for="paymentMethod">Payment method</label>
+          <select id="paymentMethod">
+            <option value="">Choose a payment method</option>
+            <option value="Card">Demo card</option>
+            <option value="Cash on Delivery">Cash on delivery</option>
+            <option value="Digital Wallet">Digital wallet</option>
+          </select>
+          <span class="error" id="paymentMethodError"></span>
+        </div>
+      </div>
+      <div class="totals" id="checkoutTotals"></div>
+      <p class="error" id="checkoutError" role="alert"></p>
+      <button class="btn" type="submit">Place demo order</button>
+      <button class="btn btn-secondary" id="cancelCheckout" type="button">Continue shopping</button>
+    </form>
+  </section>
+  <section id="confirmationView" class="hidden view-card">
+    <h2>Order confirmed!</h2>
+    <p>Your order number is <strong id="confirmedOrderNumber"></strong>.</p>
+    <div class="totals" id="confirmationSummary"></div>
+    <button class="btn" id="viewOrdersButton" type="button">View order history</button>
+    <button class="btn btn-secondary" id="continueShoppingButton" type="button">Continue shopping</button>
+  </section>
+  <section id="accountView" class="hidden view-card"><h2 id="accountTitle">My Account</h2><div id="accountContent"></div><button class="btn btn-secondary" id="backStore" type="button">Back to store</button></section>
+</div></main>
+
+<div class="overlay hidden" id="productModal"><div class="modal"><div class="modal-header"><h2 id="detailName"></h2><button class="close-button" id="closeModal">&times;</button></div><div class="detail-layout"><div class="placeholder" id="detailIcon"></div><div><p id="detailDescription"></p><p><strong>Price:</strong> <span id="detailPrice"></span></p><p><strong>Stock:</strong> <span id="detailStock"></span></p><p><strong>Rating:</strong> <span id="detailRating"></span></p><div class="quantity-control"><button id="detailMinus">−</button><strong id="detailQuantity">1</strong><button id="detailPlus">+</button></div><br><br><button class="btn" id="detailAdd">Add to Cart</button></div></div></div></div>
+
+<div class="overlay hidden" id="accountModal"><div class="modal"><div class="modal-header"><h2 id="authTitle">Login</h2><button class="close-button" id="closeAccount">&times;</button></div><div class="auth-tabs"><button class="filter active" id="loginTab">Login</button><button class="filter" id="signupTab">Sign Up</button></div><form id="authForm"><div class="form-grid"><div class="form-group full hidden" id="nameAuthGroup"><label for="authName">Name</label><input id="authName"></div><div class="form-group full"><label for="authEmail">Email</label><input id="authEmail" type="email"></div><div class="form-group full"><label for="authPassword">Password</label><input id="authPassword" type="password"></div></div><button class="btn" id="authSubmit" type="submit">Login</button></form><p class="message" id="authMessage"></p></div></div>
+
+<div class="cart-backdrop hidden" id="cartBackdrop"></div><aside class="cart-sidebar hidden" id="cartSidebar"><div class="cart-header"><strong>Your Cart</strong> <button class="close-button" id="closeCart">&times;</button></div><div class="cart-items" id="cartItems"></div><div class="cart-footer"><div class="totals" id="cartTotals"></div><button class="btn" id="checkoutButton" style="width:100%">Place Order</button></div></aside>
+
+<script>
+// Small helpers keep API requests and money formatting consistent.
+const $ = id => document.getElementById(id);
+const money = value => `$${Number(value).toFixed(2)}`;
+let products=[], selectedCategory='All', detailProduct=null, detailQuantity=1, authMode='login', currentUser=null, isAdmin=false;
+const iconMap={Electronics:'💻',Clothing:'👕',Books:'📘',Accessories:'🎒'};
+
+// Send requests to the same-origin Express API and show its error messages.
+async function api(url,options={}) {
+  const res=await fetch(url,{headers:{'Content-Type':'application/json'},...options});
+  let data={}; try{data=await res.json()}catch{}
+  if(!res.ok){const error=new Error(data.error||'Request failed');error.status=res.status;throw error}
+  return data;
+}
+async function loadProducts(){
+  try{
+    const search=$('searchInput').value.trim();
+    const category=selectedCategory==='All'?'':`&category=${encodeURIComponent(selectedCategory)}`;
+    products=await api(`/api/products?search=${encodeURIComponent(search)}${category}`);
+    renderProducts();
+  }catch(error){
+    $('productCount').textContent='';
+    $('productGrid').innerHTML=`<div class="empty">${esc(error.message)}</div>`;
+  }
+}
+function renderProducts(){
+  $('productCount').textContent=`${products.length} product${products.length===1?'':'s'}`;
+  $('productGrid').innerHTML=products.length?products.map(p=>`
+    <article class="card"><button class="placeholder" data-view="${p.id}">${iconMap[p.category]||'🛍️'}</button>
+    <div class="card-body"><div class="card-category">${esc(p.category)}</div><h3>${esc(p.name)}</h3>
+    <div class="price-row"><span class="price">${money(p.price)}</span><span class="rating">★ ${p.rating}</span></div>
+    <div class="card-actions"><button class="btn btn-secondary" data-view="${p.id}">Details</button><button class="btn" data-add="${p.id}" ${p.stock<1?'disabled':''}>Add to Cart</button></div></div></article>`).join(''):'<div class="empty">No products match your search.</div>';
+}
+function esc(value){const d=document.createElement('div');d.textContent=value==null?'':String(value);return d.innerHTML}
+
+// Cart totals come from SQLite so all devices see the same saved cart.
+async function loadCart(){
+  try{
+    const cart=await api('/api/cart');
+    $('cartCount').textContent=cart.items.reduce((n,i)=>n+i.quantity,0);
+    $('cartItems').innerHTML=cart.items.length?cart.items.map(i=>`<div class="cart-item"><div class="cart-thumb">${iconMap[i.category]||'🛍️'}</div><div><strong>${esc(i.name)}</strong><br><small>${money(i.price)}</small><div class="quantity-control"><button data-minus="${i.product_id}">−</button><strong>${i.quantity}</strong><button data-plus="${i.product_id}">+</button></div></div><button class="remove" data-remove="${i.product_id}">Remove</button></div>`).join(''):'<p class="empty">Your cart is empty.</p>';
+    $('cartTotals').innerHTML=`<p><span>Subtotal</span><span>${money(cart.subtotal)}</span></p><p><span>Tax (8%)</span><span>${money(cart.tax)}</span></p><p class="grand"><span>Total</span><span>${money(cart.total)}</span></p>`;
+  }catch(e){
+    $('cartCount').textContent='0';
+    const message=e.status===401?'Please log in to use your cart.':`Cart unavailable: ${e.message}`;
+    $('cartItems').innerHTML=`<p class="empty">${esc(message)}</p>`;
+    $('cartTotals').innerHTML='';
+  }
+}
+function openCart(){ $('cartSidebar').classList.remove('hidden');$('cartBackdrop').classList.remove('hidden');loadCart()}
+function closeCart(){ $('cartSidebar').classList.add('hidden');$('cartBackdrop').classList.add('hidden')}
+async function requireLogin(){if(!currentUser){$('accountModal').classList.remove('hidden');setAuthMode('login');throw new Error('Please log in.')} }
+
+$('productGrid').addEventListener('click',async e=>{
+  const view=e.target.closest('[data-view]'),add=e.target.closest('[data-add]');
+  if(view){const p=products.find(x=>x.id==view.dataset.view); detailProduct=p;detailQuantity=1;$('detailName').textContent=p.name;$('detailDescription').textContent=p.description;$('detailIcon').textContent=iconMap[p.category]||'🛍️';$('detailPrice').textContent=money(p.price);$('detailStock').textContent=p.stock;$('detailRating').textContent=`★ ${p.rating}`;$('detailQuantity').textContent='1';$('detailAdd').disabled=p.stock<1;$('productModal').classList.remove('hidden')}
+  if(add){try{await requireLogin();await api('/api/cart',{method:'POST',body:JSON.stringify({product_id:Number(add.dataset.add),quantity:1})});await loadCart();openCart()}catch(err){alert(err.message)}}
+});
+$('searchInput').addEventListener('input',()=>loadProducts());
+$('categoryFilters').innerHTML=['All','Electronics','Clothing','Books','Accessories'].map(c=>`<button class="filter ${c==='All'?'active':''}" data-category="${c}">${c}</button>`).join('');
+$('categoryFilters').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(!b)return;selectedCategory=b.dataset.category;document.querySelectorAll('[data-category]').forEach(x=>x.classList.toggle('active',x===b));loadProducts()});
+$('cartButton').onclick=openCart;$('closeCart').onclick=closeCart;$('cartBackdrop').onclick=closeCart;$('closeModal').onclick=()=>$('productModal').classList.add('hidden');
+$('detailMinus').onclick=()=>{if(detailQuantity>1){detailQuantity--;$('detailQuantity').textContent=detailQuantity}};$('detailPlus').onclick=()=>{if(detailQuantity<detailProduct.stock){detailQuantity++;$('detailQuantity').textContent=detailQuantity}};
+$('detailAdd').onclick=async()=>{try{await requireLogin();await api('/api/cart',{method:'POST',body:JSON.stringify({product_id:detailProduct.id,quantity:detailQuantity})});$('productModal').classList.add('hidden');await loadCart();openCart()}catch(e){alert(e.message)}};
+$('cartItems').addEventListener('click',async e=>{
+  const plus=e.target.closest('[data-plus]'),minus=e.target.closest('[data-minus]'),remove=e.target.closest('[data-remove]');
+  try{
+    if(remove) await api(`/api/cart/${remove.dataset.remove}`,{method:'DELETE'});
+    else if(plus||minus){
+      const row=e.target.closest('.cart-item');const id=plus?plus.dataset.plus:minus.dataset.minus;const qty=Number(row.querySelector('.quantity-control strong').textContent)+(plus?1:-1);
+      if(qty<1) await api(`/api/cart/${id}`,{method:'DELETE'});else await api('/api/cart',{method:'PUT',body:JSON.stringify({product_id:Number(id),quantity:qty})});
+    }
+    await loadCart();
+  }catch(err){alert(err.message)}
+});
+
+$('checkoutButton').onclick=async()=>{
+  try{
+    await requireLogin();
+    const cart=await api('/api/cart');
+    if(!cart.items.length)throw new Error('Add at least one item before checkout.');
+    closeCart();
+    $('storeView').classList.add('hidden');
+    $('accountView').classList.add('hidden');
+    $('confirmationView').classList.add('hidden');
+    $('checkoutView').classList.remove('hidden');
+    $('checkoutName').value=currentUser.name;
+    $('checkoutEmail').value=currentUser.email;
+    $('checkoutTotals').innerHTML=`<p><span>Subtotal</span><span>${money(cart.subtotal)}</span></p><p><span>Tax (8%)</span><span>${money(cart.tax)}</span></p><p class="grand"><span>Total</span><span>${money(cart.total)}</span></p>`;
+    window.scrollTo({top:0,behavior:'smooth'});
+  }catch(e){alert(e.message)}
+};
+// Validate checkout in the browser, then let the server recheck and save the order.
+$('cancelCheckout').onclick=()=>{$('checkoutView').classList.add('hidden');$('storeView').classList.remove('hidden')};
+$('checkoutForm').onsubmit=async e=>{
+  e.preventDefault();
+  const name=$('checkoutName').value.trim(),email=$('checkoutEmail').value.trim();
+  const address=$('checkoutAddress').value.trim(),payment_method=$('paymentMethod').value;
+  const checks=[
+    ['checkoutNameError',name.length>=2&&name.length<=80?'':'Enter a name between 2 and 80 characters.'],
+    ['checkoutEmailError',/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&email.length<=120?'':'Enter a valid email address.'],
+    ['checkoutAddressError',address.length>=5&&address.length<=300?'':'Enter an address between 5 and 300 characters.'],
+    ['paymentMethodError',['Card','Cash on Delivery','Digital Wallet'].includes(payment_method)?'':'Choose a payment method.']
+  ];
+  let valid=true;
+  checks.forEach(([id,message])=>{$(id).textContent=message;if(message)valid=false});
+  $('checkoutError').textContent='';
+  if(!valid)return;
+  try{
+    const data=await api('/api/orders',{method:'POST',body:JSON.stringify({name,email,address,payment_method})});
+    const order=data.order;
+    $('confirmedOrderNumber').textContent=order.order_number;
+    $('confirmationSummary').innerHTML=`<p><span>Items</span><span>${order.itemCount}</span></p><p><span>Subtotal</span><span>${money(order.subtotal)}</span></p><p><span>Tax</span><span>${money(order.tax)}</span></p><p><span>Payment</span><span>${esc(order.payment_method)}</span></p><p class="grand"><span>Total</span><span>${money(order.total_amount)}</span></p>`;
+    $('checkoutView').classList.add('hidden');
+    $('confirmationView').classList.remove('hidden');
+    await loadCart();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }catch(error){$('checkoutError').textContent=error.message}
+};
+$('viewOrdersButton').onclick=()=>{$('confirmationView').classList.add('hidden');showAccount()};
+$('continueShoppingButton').onclick=()=>{$('confirmationView').classList.add('hidden');$('storeView').classList.remove('hidden')};
+
+function setAuthMode(mode){authMode=mode;const sign=mode==='signup';$('authTitle').textContent=sign?'Sign Up':'Login';$('authSubmit').textContent=sign?'Create Account':'Login';$('nameAuthGroup').classList.toggle('hidden',!sign);$('loginTab').classList.toggle('active',!sign);$('signupTab').classList.toggle('active',sign);$('authMessage').textContent=''}
+$('accountButton').onclick=()=>{if(currentUser)showAccount();else{$('accountModal').classList.remove('hidden');setAuthMode('login')}};$('closeAccount').onclick=()=>$('accountModal').classList.add('hidden');$('loginTab').onclick=()=>setAuthMode('login');$('signupTab').onclick=()=>setAuthMode('signup');
+$('authForm').onsubmit=async e=>{
+ e.preventDefault();$('authMessage').textContent='';
+ try{
+  const body={email:$('authEmail').value.trim(),password:$('authPassword').value,name:$('authName').value.trim()};
+  const data=await api(authMode==='signup'?'/api/signup':'/api/login',{method:'POST',body:JSON.stringify(body)});
+  currentUser=data.user;isAdmin=data.isAdmin;$('authMessage').textContent=`Welcome, ${esc(currentUser.name)}!`;updateUserButton();$('accountModal').classList.add('hidden');await loadCart();
+ }catch(err){$('authMessage').textContent=err.message}
+};
+function updateUserButton(){ $('accountButton').textContent=currentUser?(isAdmin?`Admin: ${currentUser.name}`:`Hi, ${currentUser.name}`):'Login'}
+// The account page shows only the current user's own order history.
+function showAccount(){
+ $('storeView').classList.add('hidden');$('accountView').classList.remove('hidden');
+ $('accountTitle').textContent=isAdmin?'Admin & Account':'My Account';
+ $('accountContent').innerHTML=`<p>Signed in as <strong>${esc(currentUser.name)}</strong> (${esc(currentUser.email)})</p>${isAdmin?'<div id="adminSection"></div>':''}<h3>Order History</h3><div id="ordersSection"></div><button class="btn btn-danger" id="logoutButton" type="button">Logout</button>`;
+ $('logoutButton').onclick=async()=>{await api('/api/logout',{method:'POST',body:'{}'});currentUser=null;isAdmin=false;updateUserButton();await loadCart();$('accountView').classList.add('hidden');$('storeView').classList.remove('hidden')};
+ if(isAdmin)renderAdmin();
+ showOrders();
+}
+async function showOrders(){ if(!currentUser){alert('Please log in first.');return} if($('accountView').classList.contains('hidden')){showAccount()} try{const orders=await api('/api/orders');$('ordersSection').innerHTML=orders.length?orders.map(o=>`<div class="order"><strong>Order #${o.id}</strong> — ${esc(o.status)} — ${o.created_at}<p>${o.items.map(i=>`${esc(i.name)} × ${i.quantity} @ ${money(i.price)}`).join('<br>')}</p><div class="totals"><p><span>Tax</span><span>${money(o.tax)}</span></p><p class="grand"><span>Total</span><span>${money(o.total_amount)}</span></p></div></div>`).join(''):'<p>No orders yet.</p>'}catch(e){$('ordersSection').innerHTML=`<p class="error">${esc(e.message)}</p>`}}
+$('backStore').onclick=()=>{$('accountView').classList.add('hidden');$('storeView').classList.remove('hidden')};
+$('brandLink').onclick=e=>{e.preventDefault();$('accountView').classList.add('hidden');$('storeView').classList.remove('hidden')};
+
+function renderAdmin(){
+ $('adminSection').innerHTML=`<h3>Admin Product Management</h3><div class="notice">You can add a product or update/delete it below. Historical-order products cannot be deleted.</div><form id="adminForm"><div class="form-grid"><div class="form-group"><label>Name</label><input name="name" required></div><div class="form-group"><label>Category</label><select name="category"><option>Electronics</option><option>Clothing</option><option>Books</option><option>Accessories</option></select></div><div class="form-group"><label>Price</label><input name="price" type="number" min="0" step=".01" required></div><div class="form-group"><label>Stock</label><input name="stock" type="number" min="0" required></div><div class="form-group"><label>Rating</label><input name="rating" type="number" min="0" max="5" step=".1" value="4"></div><div class="form-group full"><label>Description</label><textarea name="description" required></textarea></div></div><button class="btn" type="submit">Add Product</button></form><p id="adminMessage"></p><div class="table-wrap"><table id="adminTable"><thead><tr><th>ID</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead><tbody></tbody></table></div>`;
+ $('adminForm').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const body={name:fd.get('name'),category:fd.get('category'),price:Number(fd.get('price')),stock:Number(fd.get('stock')),rating:Number(fd.get('rating')),description:fd.get('description'),image_url:''};try{await api('/api/admin/products',{method:'POST',body:JSON.stringify(body)});$('adminMessage').textContent='Product added.';e.target.reset();await loadProducts();renderAdminTable()}catch(err){$('adminMessage').textContent=err.message}};
+ renderAdminTable();
+}
+async function renderAdminTable(){
+ try{
+  const rows=await api('/api/products');
+  $('adminTable').querySelector('tbody').innerHTML=rows.map(p=>`<tr><td>${p.id}</td><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${money(p.price)}</td><td>${p.stock}</td><td><button class="btn btn-secondary" data-edit="${p.id}">Edit</button> <button class="btn btn-danger" data-delete="${p.id}">Delete</button></td></tr>`).join('');
+ }catch(e){$('adminTable').querySelector('tbody').innerHTML=`<tr><td colspan="6">${esc(e.message)}</td></tr>`}
+}
+$('accountContent').addEventListener('click',async e=>{
+ const del=e.target.closest('[data-delete]'),edit=e.target.closest('[data-edit]');
+ if(del&&!confirm('Delete this product?'))return;
+ try{
+  if(del){await api(`/api/admin/products/${del.dataset.delete}`,{method:'DELETE'});await loadProducts();renderAdminTable();$('adminMessage').textContent='Product deleted.'}
+  if(edit){const p=await api(`/api/products/${edit.dataset.edit}`);const name=prompt('New name',p.name);if(name===null)return;const price=prompt('New price',p.price);if(price===null)return;const stock=prompt('New stock',p.stock);if(stock===null)return;await api(`/api/admin/products/${p.id}`,{method:'PUT',body:JSON.stringify({name,price:Number(price),stock:Number(stock)})});await loadProducts();renderAdminTable();$('adminMessage').textContent='Product updated.'}
+ }catch(err){$('adminMessage').textContent=err.message}
+});
+
+// Load current products at startup and restore a login cookie if one exists.
+async function init(){
+ await loadProducts();
+ try{const data=await api('/api/me');currentUser=data.user;isAdmin=data.isAdmin;updateUserButton();await loadCart()}
+ catch(error){currentUser=null;isAdmin=false;updateUserButton();if(error.status!==401)console.error('Could not restore the login session:',error);await loadCart()}
+}
+init();
+</script>
+</body>
+</html>
