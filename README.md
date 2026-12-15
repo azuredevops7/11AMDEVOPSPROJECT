@@ -94,10 +94,10 @@ npm test
    docker compose up --build -d
    ```
    Compose builds the image, seeds the sample products only if the database is empty, and stores SQLite data in the persistent `shopeasy-data` volume.
-5. Open `http://localhost:3000`. To inspect startup output, run `docker compose logs -f app`.
+5. Open `http://localhost:8081`. To inspect startup output, run `docker compose logs -f app`.
 6. Stop the app with `docker compose down`. The named database volume is retained. To permanently remove the saved database and orders, run `docker compose down --volumes`.
 
-The container listens on port `3000`; the host port can be changed with `PORT` in `.env`. For deployment behind HTTPS, set `COOKIE_SECURE=true` and terminate TLS at a trusted reverse proxy.
+The app listens on port `3000` inside the container and is published on host port `8081` by default. Change the host port with `HOST_PORT` in `.env`. On EC2, add an inbound TCP `8081` rule to the instance's security group, preferably limited to your IP address. For deployment behind HTTPS, set `COOKIE_SECURE=true` and terminate TLS at a trusted reverse proxy.
 
 ## API routes
 | Method | Route | Access |

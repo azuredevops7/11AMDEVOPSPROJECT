@@ -9,7 +9,7 @@ services:
       PORT: "3000"
       DATABASE_PATH: /app/data/shopeasy.db
     ports:
-      - "${PORT:-3000}:3000"
+      - "${HOST_PORT:-8081}:3000"
     volumes:
       - shopeasy-data:/app/data
     restart: unless-stopped
