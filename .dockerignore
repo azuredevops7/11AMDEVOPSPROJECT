@@ -13,3 +13,4 @@ shopeasy.db
 .azure
 README.md
 test-api.js
+!nginx.conf

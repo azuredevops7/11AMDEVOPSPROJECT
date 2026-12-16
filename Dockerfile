@@ -48,6 +48,6 @@ FROM runtime AS admin
 ENV API_SERVICE=admin
 
 FROM nginx:alpine AS gateway
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY ./nginx.conf /etc/nginx/conf.d/default.conf
 COPY index.html /usr/share/nginx/html/index.html
 EXPOSE 80
