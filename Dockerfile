@@ -15,6 +15,7 @@ FROM node:22-bookworm-slim AS runtime
 
 ENV NODE_ENV=production \
     PORT=3000 \
+    API_SERVICE=all \
     DATABASE_PATH=/app/data/shopeasy.db
 
 WORKDIR /app
@@ -30,7 +31,23 @@ USER node
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-    CMD node -e "fetch('http://127.0.0.1:3000/api/products').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
+    CMD node -e "fetch('http://127.0.0.1:3000/healthz').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
 
-# Seed only an empty catalog, then replace the shell process with the API server.
-CMD ["sh", "-c", "node seed.js && exec node server.js"]
+CMD ["node", "server.js"]
+
+FROM runtime AS auth
+ENV API_SERVICE=auth
+
+FROM runtime AS products
+ENV API_SERVICE=products
+
+FROM runtime AS cart-orders
+ENV API_SERVICE=cart-orders
+
+FROM runtime AS admin
+ENV API_SERVICE=admin
+
+FROM nginx:alpine AS gateway
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY index.html /usr/share/nginx/html/index.html
+EXPOSE 80

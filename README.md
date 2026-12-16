@@ -31,8 +31,9 @@ ShopEasy is a beginner-friendly e-commerce class project that demonstrates authe
 ├── schema.sql          # Required tables, foreign keys, constraints, indexes
 ├── seed.js             # Seeds the initial catalog (14 products, only when empty)
 ├── test-api.js         # Isolated API, checkout, and admin integration tests
-├── Dockerfile          # Builds the production Node.js container image
-├── docker-compose.yml  # Runs the app with persistent SQLite storage
+├── Dockerfile          # Builds the API service and gateway images
+├── docker-compose.yml  # Runs separate API services with persistent SQLite storage
+├── nginx.conf          # Routes browser API requests to the matching service
 ├── .dockerignore       # Keeps secrets, local databases, and dependencies out of builds
 ├── shopeasy.db         # Runtime SQLite database (created locally)
 ├── package.json
@@ -94,11 +95,11 @@ npm test
    ```powershell
    docker compose up --build -d
    ```
-   Compose builds the image, seeds the sample products only if the database is empty, and stores SQLite data in the persistent `shopeasy-data` volume.
-5. Open `http://localhost:8081`. To inspect startup output, run `docker compose logs -f app`.
+   Compose builds separate `shopeasy-auth`, `shopeasy-products`, `shopeasy-cart-orders`, and `shopeasy-admin` images, plus the gateway image. It seeds the sample products only if the database is empty and stores the shared SQLite database in the persistent `shopeasy-data` volume. The gateway preserves the existing `/api/...` URLs used by the frontend.
+5. Open `http://localhost:8081`. To inspect startup output, run `docker compose logs -f`.
 6. Stop the app with `docker compose down`. The named database volume is retained. To permanently remove the saved database and orders, run `docker compose down --volumes`.
 
-The app listens on port `3000` inside the container and is published on host port `8081` by default. Change the host port with `HOST_PORT` in `.env`. On EC2, add an inbound TCP `8081` rule to the instance's security group, preferably limited to your IP address. For deployment behind HTTPS, set `COOKIE_SECURE=true` and terminate TLS at a trusted reverse proxy.
+The API containers listen on port `3000` internally; only the gateway is published on host port `8081` by default. Change the host port with `HOST_PORT` in `.env`. To build one API image separately, use `docker build --target products -t shopeasy-products:latest .` (replace `products` with `auth`, `cart-orders`, or `admin`). On EC2, add an inbound TCP `8081` rule to the instance's security group, preferably limited to your IP address. For deployment behind HTTPS, set `COOKIE_SECURE=true` and terminate TLS at a trusted reverse proxy.
 
 ## API routes
 | Method | Route | Access |

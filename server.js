@@ -8,6 +8,7 @@ const { db, applySchema } = require('./db');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const API_SERVICE = process.env.API_SERVICE || 'all';
 const JWT_SECRET = (process.env.JWT_SECRET || '').trim();
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 const COOKIE_SECURE = process.env.COOKIE_SECURE === 'true';
@@ -18,6 +19,11 @@ const categories = ['Electronics', 'Clothing', 'Books', 'Accessories'];
 const integer = value => Number.isInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
 const nonNegativeInteger = value => Number.isInteger(Number(value)) && Number(value) >= 0 ? Number(value) : null;
 const realNumber = value => Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : null;
+const apiServices = ['all', 'auth', 'products', 'cart-orders', 'admin'];
+
+if (!apiServices.includes(API_SERVICE)) {
+  throw new Error(`API_SERVICE must be one of: ${apiServices.join(', ')}.`);
+}
 
 if (JWT_SECRET.length < 32 || /replace|example|development/i.test(JWT_SECRET)) {
   throw new Error('Set JWT_SECRET in .env to a random value of at least 32 characters.');
@@ -29,6 +35,7 @@ if (!validEmail(ADMIN_EMAIL)) {
 applySchema();
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
+app.get('/healthz', (req, res) => res.json({ status: 'ok', service: API_SERVICE }));
 
 function cookieOptions() {
   return { httpOnly: true, sameSite: 'lax', secure: COOKIE_SECURE, maxAge: 24 * 60 * 60 * 1000, path: '/' };
@@ -56,7 +63,7 @@ function adminRequired(req, res, next) {
   next();
 }
 
-// Account routes
+if (API_SERVICE === 'all' || API_SERVICE === 'auth') {
 app.post('/api/signup', (req, res) => {
   const name = clean(req.body.name);
   const email = clean(req.body.email).toLowerCase();
@@ -94,8 +101,9 @@ app.post('/api/logout', (req, res) => {
 app.get('/api/me', authRequired, (req, res) => {
   res.json({ user: req.user, isAdmin: req.user.email.toLowerCase() === ADMIN_EMAIL });
 });
+}
 
-// Public product routes
+if (API_SERVICE === 'all' || API_SERVICE === 'products') {
 app.get('/api/products', (req, res) => {
   const search = clean(req.query.search).toLowerCase();
   const category = clean(req.query.category);
@@ -120,8 +128,9 @@ app.get('/api/products/:id', (req, res) => {
   if (!product) return res.status(404).json({ error: 'Product not found.' });
   res.json(product);
 });
+}
 
-// Persistent, user-isolated cart routes
+if (API_SERVICE === 'all' || API_SERVICE === 'cart-orders') {
 app.get('/api/cart', authRequired, (req, res) => {
   const items = db.prepare(`
     SELECT c.product_id, c.quantity, p.name, p.price, p.category, p.stock, p.image_url
@@ -251,8 +260,9 @@ app.get('/api/orders', authRequired, (req, res) => {
   `);
   res.json(orders.map(order => ({ ...order, items: itemQuery.all(order.id) })));
 });
+}
 
-// Admin-only product CRUD
+if (API_SERVICE === 'all' || API_SERVICE === 'admin') {
 app.get('/api/admin/users', authRequired, adminRequired, (req, res) => {
   const users = db.prepare(`
     SELECT id, name, email, created_at
@@ -310,8 +320,11 @@ app.delete('/api/admin/products/:id', authRequired, adminRequired, (req, res) =>
   if (!result.changes) return res.status(404).json({ error: 'Product not found.' });
   res.json({ message: 'Product deleted.' });
 });
+}
 
-app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+if (API_SERVICE === 'all') {
+  app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+}
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found.' });

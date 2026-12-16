@@ -1,28 +1,92 @@
 services:
-  app:
+  auth:
+    image: shopeasy-auth:latest
     build:
       context: .
       dockerfile: Dockerfile
+      target: auth
     env_file:
       - .env
     environment:
       PORT: "3000"
       DATABASE_PATH: /app/data/shopeasy.db
-    ports:
-      - "${HOST_PORT:-8081}:3000"
+    volumes:
+      - shopeasy-data:/app/data
+    depends_on:
+      products:
+        condition: service_healthy
+    restart: unless-stopped
+
+  products:
+    image: shopeasy-products:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: products
+    env_file:
+      - .env
+    environment:
+      PORT: "3000"
+      DATABASE_PATH: /app/data/shopeasy.db
+    command: ["sh", "-c", "node seed.js && exec node server.js"]
     volumes:
       - shopeasy-data:/app/data
     restart: unless-stopped
-    healthcheck:
-      test:
-        - CMD
-        - node
-        - -e
-        - "fetch('http://127.0.0.1:3000/api/products').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
-      interval: 30s
-      timeout: 3s
-      start_period: 10s
-      retries: 3
+
+  cart-orders:
+    image: shopeasy-cart-orders:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: cart-orders
+    env_file:
+      - .env
+    environment:
+      PORT: "3000"
+      DATABASE_PATH: /app/data/shopeasy.db
+    volumes:
+      - shopeasy-data:/app/data
+    depends_on:
+      products:
+        condition: service_healthy
+    restart: unless-stopped
+
+  admin:
+    image: shopeasy-admin:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: admin
+    env_file:
+      - .env
+    environment:
+      PORT: "3000"
+      DATABASE_PATH: /app/data/shopeasy.db
+    volumes:
+      - shopeasy-data:/app/data
+    depends_on:
+      products:
+        condition: service_healthy
+    restart: unless-stopped
+
+  gateway:
+    image: shopeasy-gateway:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: gateway
+    ports:
+      - "${HOST_PORT:-8081}:80"
+    depends_on:
+      auth:
+        condition: service_healthy
+      products:
+        condition: service_healthy
+      cart-orders:
+        condition: service_healthy
+      admin:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   shopeasy-data:

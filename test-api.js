@@ -29,7 +29,7 @@ async function waitForServer(server, base) {
   for (let attempt = 0; attempt < 30; attempt++) {
     if (server.exitCode !== null) throw new Error('API server exited before starting.');
     try {
-      const response = await fetch(`${base}/api/products`);
+      const response = await fetch(`${base}/healthz`);
       if (response.ok) return;
     } catch {
       await new Promise(resolve => setTimeout(resolve, 100));
@@ -38,12 +38,34 @@ async function waitForServer(server, base) {
   throw new Error('API server did not start in time.');
 }
 
+async function verifyServiceMode(service, route, expectedStatus, excludedRoute) {
+  const port = await getFreePort();
+  const serviceEnv = { ...process.env, ...env, PORT: String(port), API_SERVICE: service };
+  const serviceProcess = spawn(process.execPath, ['server.js'], { cwd: __dirname, env: serviceEnv, stdio: 'ignore' });
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    await waitForServer(serviceProcess, base);
+    const response = await request(base, route);
+    assert(response.status === expectedStatus, `${service} service did not serve ${route}.`);
+    const excludedResponse = await request(base, excludedRoute);
+    assert(excludedResponse.status === 404, `${service} service unexpectedly served ${excludedRoute}.`);
+  } finally {
+    if (serviceProcess.exitCode === null) {
+      await new Promise(resolve => {
+        serviceProcess.once('exit', resolve);
+        serviceProcess.kill();
+      });
+    }
+  }
+}
+
 (async () => {
   const testDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'shopeasy-api-'));
   const port = await getFreePort();
   const env = {
     ...process.env,
     PORT: String(port),
+    API_SERVICE: 'all',
     DATABASE_PATH: path.join(testDirectory, 'test.db'),
     JWT_SECRET: 'test-only-secret-with-at-least-thirty-two-characters',
     ADMIN_EMAIL: 'admin@test.local',
@@ -187,6 +209,11 @@ async function waitForServer(server, base) {
       headers: adminHeaders
     });
     assert(response.status === 200, 'Admin product deletion failed.');
+
+    await verifyServiceMode('auth', '/api/me', 401, '/api/products');
+    await verifyServiceMode('products', '/api/products', 200, '/api/cart');
+    await verifyServiceMode('cart-orders', '/api/cart', 401, '/api/products');
+    await verifyServiceMode('admin', '/api/admin/users', 401, '/api/products');
 
     console.log('API tests passed: product filters, auth, cart isolation, checkout validation, orders, stock, and admin CRUD.');
   } finally {
